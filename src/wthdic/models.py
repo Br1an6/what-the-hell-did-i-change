@@ -99,6 +99,43 @@ class Diagram(BaseModel):
         return {node.id: node for node in self.nodes}
 
 
+class StepReference(BaseModel):
+    """Optional external context citation (e.g., private docs, tickets, or cross-repo code RAG)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, description="Short human-readable citation label.")
+    source: str = Field(
+        default="",
+        description="Optional source tag like 'Google Docs', 'Code RAG', 'Confluence', or 'Jira'.",
+    )
+    url: str | None = Field(
+        default=None,
+        description="Optional URL rendered as a clickable terminal link (OSC 8).",
+    )
+
+    @field_validator("label")
+    @classmethod
+    def _strip_label(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("reference label must not be blank")
+        return stripped
+
+    @field_validator("source", mode="before")
+    @classmethod
+    def _normalize_source(cls, value: str | None) -> str:
+        return value.strip() if isinstance(value, str) else ""
+
+    @field_validator("url")
+    @classmethod
+    def _strip_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
 class WalkthroughStep(BaseModel):
     """A single guided step in the diff walkthrough."""
 
@@ -131,6 +168,13 @@ class WalkthroughStep(BaseModel):
         description=(
             "Conversational 1-3 sentence script optimized for text-to-speech "
             "(avoid raw symbols or file paths)."
+        ),
+    )
+    references: list[StepReference] = Field(
+        default_factory=list,
+        description=(
+            "Optional citations from custom/private MCP or RAG tools "
+            "(design docs, cross-repo callers, tickets)."
         ),
     )
 

@@ -87,3 +87,23 @@ def test_rejects_extra_unknown_fields() -> None:
     payload["unexpected_key"] = True
     with pytest.raises(ValidationError):
         Walkthrough.model_validate(payload)
+
+
+def test_optional_step_references_validation() -> None:
+    payload = _minimal_payload()
+    wt_default = Walkthrough.model_validate(payload)
+    assert wt_default.steps[0].references == []
+
+    payload["steps"][0]["references"] = [
+        {
+            "label": "API Design Doc",
+            "source": "Google Docs",
+            "url": "https://docs.google.com/document/d/123",
+        },
+        {"label": "billing-worker caller", "source": "Code RAG"},
+    ]
+    wt_with_refs = Walkthrough.model_validate(payload)
+    assert len(wt_with_refs.steps[0].references) == 2
+    assert wt_with_refs.steps[0].references[0].source == "Google Docs"
+    assert wt_with_refs.steps[0].references[1].url is None
+

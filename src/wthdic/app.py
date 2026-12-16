@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 
+from rich.style import Style
 from rich.text import Text
 from textual import events
 from textual.app import App, ComposeResult
@@ -71,6 +72,22 @@ def format_explanation(step: WalkthroughStep, node_label: str, file_hint: str) -
         out.append("  ▸ ", style="bold #89b4fa")
         out.append(bullet, style="#e2e8f0")
         out.append("\n")
+
+    if step.references:
+        out.append("\n")
+        out.append("Sources\n", style="bold dim #a6e3a1")
+        for ref in step.references:
+            out.append("  ↗ ", style="bold #a6e3a1")
+            if ref.source:
+                out.append(f"[{ref.source}] ", style="bold #f9e2af")
+            if ref.url:
+                out.append(
+                    ref.label,
+                    style=Style(color="#89b4fa", underline=True, link=ref.url),
+                )
+            else:
+                out.append(ref.label, style="#cdd6f4")
+            out.append("\n")
 
     out.append("\n")
     out.append("─" * 34 + "\n", style="bright_black")

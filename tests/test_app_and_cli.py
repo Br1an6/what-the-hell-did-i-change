@@ -98,3 +98,35 @@ def test_cli_schema_and_error_handling(tmp_path: Path) -> None:
     bad_file.write_text('{"title": "Missing diagram and steps"}', encoding="utf-8")
     bad_res = runner.invoke(cli_app, ["play", str(bad_file)])
     assert bad_res.exit_code == 2
+
+
+def test_format_explanation_renders_optional_references() -> None:
+    from wthdic.app import format_explanation
+    from wthdic.models import StepReference, WalkthroughStep
+
+    step = WalkthroughStep(
+        id=1,
+        title="Update rate limiter",
+        active_node="middleware",
+        file_path="src/api/middleware.py",
+        diff_hunk="+limit = 100",
+        explanation=["Raises default quota."],
+        narration="We raised the default quota.",
+        references=[
+            StepReference(
+                label="Rate Limit RFC",
+                source="Google Docs",
+                url="https://docs.google.com/document/d/abc",
+            ),
+            StepReference(label="checkout-service caller", source="Code RAG"),
+        ],
+    )
+    rendered = format_explanation(step, "HTTP Middleware", "src/api/middleware.py")
+    assert "Sources" in rendered.plain
+    assert "[Google Docs] Rate Limit RFC" in rendered.plain
+    assert "[Code RAG] checkout-service caller" in rendered.plain
+    assert any(
+        getattr(span.style, "link", None) == "https://docs.google.com/document/d/abc"
+        for span in rendered.spans
+    )
+

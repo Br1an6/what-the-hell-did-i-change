@@ -59,6 +59,14 @@ Guidelines for a great walkthrough:
   - Avoid raw file paths (`src/api/middleware.py`), backticks, underscores, or awkward symbols.
   - Say natural phrases like *"In the middleware layer, we now check the caller's API key against Redis and return a four twenty nine when they exceed the limit."*
 
+### Optional: Enrich with Custom / Private MCP & RAG Context
+
+If the host agent has custom or private MCP servers connected (for example, a private codebase RAG, Google Docs, Confluence, Notion, or Jira/Linear):
+- Query them only when helpful to explain **cross-repo callers / blast radius**, **architecture RFCs**, or **ticket rationale** behind the diff.
+- Weave the key insight naturally into `explanation` and `narration`.
+- Attach grounded citations in the optional `references` array on the relevant step (`{ "label", "source", "url?" }`).
+- If no external MCP/RAG tools are connected, skip this silently and omit `references`.
+
 ## Step 3: Write `/tmp/wthdic_walkthrough.json`
 
 You can inspect the live JSON Schema at any time by running `wthdic schema`.
@@ -95,11 +103,20 @@ The JSON payload MUST conform strictly to this schema (no extra keys):
         "Adds configurable request quota per rolling window.",
         "Allows tuning limits via environment variables without redeploys."
       ],
-      "narration": "First, we added configurable rate limit settings so operators can adjust request quotas without redeploying."
+      "narration": "First, we added configurable rate limit settings so operators can adjust request quotas without redeploying.",
+      "references": [
+        {
+          "label": "API Rate Limiting RFC (Section 3)",
+          "source": "Google Docs",
+          "url": "https://docs.google.com/document/d/example"
+        }
+      ]
     }
   ]
 }
 ```
+
+*(The `references` field is optional — omit it or use `[]` when no external docs/RAG context is used.)*
 
 Validation rules to double-check before writing:
 - Every `diagram.nodes[].id` is unique.
