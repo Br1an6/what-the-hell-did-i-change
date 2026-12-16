@@ -111,6 +111,35 @@ def _load_or_exit(source: str, *, reattach_tty: bool = True) -> Walkthrough:
         raise typer.Exit(code=1) from exc
 
 
+def _is_interactive_terminal() -> bool:
+    """Return True only when attached to a real interactive terminal emulator."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return False
+    term = os.environ.get("TERM", "").strip().lower()
+    if os.name == "posix":
+        return term not in ("", "dumb", "unknown")
+    return term != "dumb"
+
+
+def _require_interactive_tty(walkthrough: Walkthrough, command_hint: str) -> None:
+    """Exit cleanly before starting Textual or TTS when invoked without an interactive TTY."""
+    if _is_interactive_terminal():
+        return
+    err_console.print(
+        "[bold yellow]wthdic requires an interactive terminal (TTY) "
+        "to display the TUI.[/bold yellow]"
+    )
+    err_console.print(
+        f"Walkthrough is valid: [bold]{walkthrough.title}[/bold] "
+        f"({len(walkthrough.diagram.nodes)} nodes, {len(walkthrough.steps)} steps)"
+    )
+    err_console.print(
+        f"Run [bold cyan]{command_hint}[/bold cyan] directly in your terminal "
+        "(or run inside tmux for automatic popups)."
+    )
+    raise typer.Exit(code=1)
+
+
 @app.command()
 def play(
     path: Annotated[
@@ -139,6 +168,8 @@ def play(
 ) -> None:
     """Launch the interactive TUI walkthrough from a JSON file or stdin."""
     walkthrough = _load_or_exit(path, reattach_tty=True)
+    hint = "wthdic play" if path == DEFAULT_WALKTHROUGH_PATH else f"wthdic play {path}"
+    _require_interactive_tty(walkthrough, hint)
     tui = WalkthroughApp(walkthrough, no_voice=no_voice, auto_advance=auto)
     tui.run()
 
@@ -182,6 +213,7 @@ def demo(
 ) -> None:
     """Launch an immediate built-in sample walkthrough (API rate limiting)."""
     walkthrough = get_demo_walkthrough()
+    _require_interactive_tty(walkthrough, "wthdic demo")
     tui = WalkthroughApp(walkthrough, no_voice=no_voice, auto_advance=auto)
     tui.run()
 

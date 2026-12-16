@@ -112,6 +112,29 @@ def test_cli_schema_and_error_handling(tmp_path: Path) -> None:
     missing_val = runner.invoke(cli_app, ["validate", str(tmp_path / "nope.json")])
     assert missing_val.exit_code == 1
 
+    # Non-TTY play/demo exits cleanly without launching TUI or playing audio
+    non_tty_play = runner.invoke(cli_app, ["play", str(good_file)])
+    assert non_tty_play.exit_code == 1
+    assert "requires an interactive terminal (TTY)" in non_tty_play.output
+
+    non_tty_demo = runner.invoke(cli_app, ["demo"])
+    assert non_tty_demo.exit_code == 1
+    assert "requires an interactive terminal (TTY)" in non_tty_demo.output
+
+
+def test_is_interactive_terminal_rejects_dumb_term(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    from wthdic.cli import _is_interactive_terminal
+
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    monkeypatch.setenv("TERM", "dumb")
+    assert _is_interactive_terminal() is False
+
+    monkeypatch.setenv("TERM", "xterm-256color")
+    assert _is_interactive_terminal() is True
+
 
 def test_format_explanation_renders_optional_references() -> None:
     from wthdic.app import format_explanation
