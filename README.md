@@ -47,10 +47,18 @@ graph LR
 
 Requires Python 3.10+.
 
-### Install with `uv` (recommended)
+### Option 1: Ask Your AI Coding CLI (Easiest)
+
+Already inside Claude Code, Antigravity (`agy`), Codex, Devin CLI, or Gemini CLI? Just paste this prompt and let your agent install `wthdic` and set up the skill in the right folder for you:
+
+```text
+Install https://github.com/Br1an6/what-the-hell-did-i-change and set up the wthdic skill for me
+```
+
+### Option 2: Install Manually with `uv`
 
 ```bash
-# Run directly or install as a global CLI tool from this repo
+# Install as a global CLI tool directly from GitHub
 uv tool install git+https://github.com/Br1an6/what-the-hell-did-i-change.git
 
 # Or from a local clone
@@ -59,7 +67,7 @@ cd what-the-hell-did-i-change
 uv tool install .
 ```
 
-### Install with `pip`
+### Option 3: Install Manually with `pip`
 
 ```bash
 git clone https://github.com/Br1an6/what-the-hell-did-i-change.git
