@@ -241,13 +241,13 @@ class WalkthroughApp(App[None]):
     }
 
     #diagram-pane {
-        height: 35%;
+        height: 28%;
         min-height: 7;
         border: round #45475a;
         border-title-color: #89dceb;
         border-title-style: bold;
         background: #181825;
-        padding: 0 1;
+        padding: 1 1 0 1;
     }
 
     #diagram-content {
@@ -257,7 +257,7 @@ class WalkthroughApp(App[None]):
     }
 
     #bottom-split {
-        height: 65%;
+        height: 1fr;
         layout: horizontal;
     }
 

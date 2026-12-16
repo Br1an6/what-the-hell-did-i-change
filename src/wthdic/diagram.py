@@ -403,12 +403,20 @@ def render_diagram(
 
     # Determine connector width based on whether edges have labels.
     has_labels = any(bool(edge.label) for edge in diagram.edges)
-    connector_width = 10 if has_labels else 5
+    connector_width = 9 if has_labels else 5
     if usable_width < 85:
         connector_width = 7 if has_labels else 4
 
-    # Pick how many nodes fit cleanly per row with comfortable box width (16..24 inner).
+    # Pick how many nodes fit cleanly per row; allow slightly tighter boxes/connectors
+    # if it lets the entire diagram sit cleanly on a single row without wrapping.
     min_box_outer = 18
+    if has_labels and len(ordered) >= 4:
+        single_row_conn = 7
+        needed_for_one_row = len(ordered) * 17 + (len(ordered) - 1) * single_row_conn
+        if needed_for_one_row <= usable_width:
+            connector_width = single_row_conn
+            min_box_outer = 17
+
     max_per_row = max(
         1, (usable_width + connector_width) // (min_box_outer + connector_width)
     )
