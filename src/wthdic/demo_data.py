@@ -75,6 +75,10 @@ def get_demo_walkthrough() -> Walkthrough:
                         "with existing cache entries."
                     ),
                 ],
+                example=(
+                    "Set API_RATE_LIMIT_REQUESTS=60 in staging to halve the default "
+                    "120 req/min cap without touching code or redeploying."
+                ),
                 narration=(
                     "First, we added rate limiting knobs to the application settings. "
                     "By default, each client gets one hundred twenty requests every sixty seconds, "
@@ -134,6 +138,11 @@ def get_demo_walkthrough() -> Walkthrough:
                         "status, remaining quota, and retry delay."
                     ),
                 ],
+                example=(
+                    "With a limit of 2 per 60s, Alice's calls at t=1s and t=4s both "
+                    "pass (remaining: 1, then 0). A 3rd call at t=10s is blocked "
+                    "(retry_after: 60), and once t=62s passes the t=1s entry drops off."
+                ),
                 narration=(
                     "Next, we built a sliding window store on top of Redis sorted sets. "
                     "Each check atomically trims expired timestamps, records the new request, "
@@ -190,6 +199,11 @@ def get_demo_walkthrough() -> Walkthrough:
                         "exhausted, and attaches `X-RateLimit-Remaining` on allowed calls."
                     ),
                 ],
+                example=(
+                    "Alice sends GET /v1/items with X-API-Key: alice. Calls 1-2 return "
+                    "200 with X-RateLimit-Remaining: 1 -> 0; call 3 returns 429 with "
+                    "Retry-After: 60, while GET /health still returns 200."
+                ),
                 narration=(
                     "In the HTTP middleware layer, every non health-check request is checked "
                     "against the store using the caller's API key or IP address. "
@@ -284,6 +298,10 @@ def get_demo_walkthrough() -> Walkthrough:
                         "exhausted its API quota."
                     ),
                 ],
+                example=(
+                    "Runs 3 back-to-back GET /v1/items calls against a test app capped "
+                    "at 2 requests, asserting 200 -> 200 -> 429 and a final 200 on /health."
+                ),
                 narration=(
                     "Finally, we added an integration test that sends three requests against "
                     "a limit of two. "

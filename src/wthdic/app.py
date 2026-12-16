@@ -73,6 +73,11 @@ def format_explanation(step: WalkthroughStep, node_label: str, file_hint: str) -
         out.append(bullet, style="#e2e8f0")
         out.append("\n")
 
+    if step.example:
+        out.append("\n")
+        out.append("Example\n", style="bold #f9e2af")
+        out.append(f"  {step.example}\n", style="#f5e0dc")
+
     if step.references:
         out.append("\n")
         out.append("Sources\n", style="bold dim #a6e3a1")

@@ -162,6 +162,13 @@ class WalkthroughStep(BaseModel):
         ...,
         description="2-4 bullet points or a short paragraph explaining what changed and why.",
     )
+    example: str | None = Field(
+        default=None,
+        description=(
+            "Optional concrete, plain-English walkthrough example "
+            "(input -> what happens -> output) that makes the change click."
+        ),
+    )
     narration: str = Field(
         ...,
         min_length=1,
@@ -185,6 +192,14 @@ class WalkthroughStep(BaseModel):
         if not stripped:
             raise ValueError("must not be blank")
         return stripped
+
+    @field_validator("example")
+    @classmethod
+    def _strip_example(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
 
     @field_validator("explanation")
     @classmethod

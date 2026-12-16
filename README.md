@@ -1,6 +1,6 @@
 # what-the-hell-did-i-change (`wthdic`)
 
-![version](https://img.shields.io/badge/version-0.1.0-blue)
+![version](https://img.shields.io/badge/version-1.0.0-blue)
 [![License](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Platform](https://img.shields.io/badge/platform-macos%20%7C%20linux%20%7C%20windows-lightgrey.svg)](#platform-support)
@@ -38,7 +38,7 @@ graph LR
 
 - **Zero Extra API Keys**: Uses the AI coding agent you're already running, so you don't need separate OpenAI, Anthropic, or Gemini keys.
 - **Animated Unicode Architecture Diagram**: Top pane renders components and edges with box-drawing characters and smoothly pulses the active node for each step, adapting gracefully to smaller terminal widths.
-- **Syntax-Highlighted Diff & Narrative Split**: Side-by-side (or stacked on narrow screens) unified diff viewer paired with concise *"What Changed & Why"* bullets.
+- **Syntax-Highlighted Diff & Narrative Split**: Side-by-side (or stacked on narrow screens) unified diff viewer paired with plain-English *"What Changed & Why"* bullets, concrete input-to-output `Example` traces, and optional clickable `Sources` citations.
 - **Non-Blocking, Instantly Interruptible Voice Narration**: Runs `pyttsx3` in an isolated subprocess with automatic OS-native fallbacks (`say` on macOS, `espeak-ng`/`espeak`/`spd-say` on Linux, PowerShell `System.Speech` on Windows). Switching steps, muting, or quitting kills speech immediately with zero UI freeze or orphaned audio processes.
 - **Clean Terminal Restoration**: Runs in the terminal's alternate screen buffer and restores your exact previous scrollback on `q`.
 - **Portable Agent Skill (`skills/wthdic/SKILL.md`)**: Works out of the box with Antigravity, Claude Code, Codex, Devin CLI, and more.
@@ -127,6 +127,18 @@ cp skills/wthdic/SKILL.md .agents/skills/wthdic/SKILL.md
 > [!TIP]
 > **Using an agent without a skills folder?** Just prompt it: *"Run `wthdic schema`, summarize my `git diff` into `/tmp/wthdic_walkthrough.json`, and run `wthdic play /tmp/wthdic_walkthrough.json`."*
 
+### Example Prompts
+
+Once the skill is installed, just ask your coding CLI in plain English:
+
+| What you want to review | What to say to your coding CLI | Git command the agent runs |
+| :--- | :--- | :--- |
+| Current uncommitted changes | *"What the hell did I change?"* | `git diff HEAD` |
+| Only staged changes | *"Walk me through my staged changes with wthdic"* | `git diff --staged` |
+| A specific commit | *"Use wthdic to explain commit `a1b2c3d`"* | `git show a1b2c3d` |
+| Feature branch vs. `main` (PR review) | *"Walk me through what changed compared to `main`"* | `git diff main...HEAD` |
+| A commit range | *"Run wthdic on `HEAD~3..HEAD`"* | `git diff HEAD~3..HEAD` |
+
 ## Works with Custom & Private MCP / RAG Servers
 
 Already hooked your coding CLI up to **custom or private MCP servers** (like a private codebase RAG, Google Docs, Confluence, Notion, or Jira/Linear)?
@@ -139,11 +151,17 @@ Because `wthdic` runs through your host agent rather than a standalone LLM clien
 ## CLI Usage
 
 ```bash
-# Play a walkthrough from a JSON file
-wthdic play /tmp/wthdic_walkthrough.json
+# Play the default walkthrough (/tmp/wthdic_walkthrough.json)
+wthdic play
+
+# Play a specific walkthrough JSON file
+wthdic play path/to/walkthrough.json
 
 # Play silently or with auto-advance enabled
-wthdic play /tmp/wthdic_walkthrough.json --no-voice --auto
+wthdic play --no-voice --auto
+
+# Validate a walkthrough JSON file without launching the TUI
+wthdic validate [path/to/walkthrough.json]
 
 # Pipe walkthrough JSON via stdin
 cat walkthrough.json | wthdic play -
@@ -154,6 +172,9 @@ wthdic demo [--no-voice] [--auto]
 # Print the strict Pydantic JSON Schema (for AI agents / validators)
 wthdic schema
 ```
+
+> [!TIP]
+> **Using `tmux`?** When `$TMUX` is detected, the agent skill automatically opens `wthdic` in a floating `tmux` popup right over your coding CLI (Linux, macOS, WSL, SSH) and drops you straight back into your chat when you press `q`. Outside `tmux`, the agent validates the JSON and you just run `wthdic play`.
 
 ## Keybindings
 

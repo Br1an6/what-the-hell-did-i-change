@@ -99,6 +99,19 @@ def test_cli_schema_and_error_handling(tmp_path: Path) -> None:
     bad_res = runner.invoke(cli_app, ["play", str(bad_file)])
     assert bad_res.exit_code == 2
 
+    # validate command succeeds on valid walkthrough JSON and fails cleanly on invalid/missing
+    good_file = tmp_path / "good.json"
+    good_file.write_text(get_demo_walkthrough().model_dump_json(by_alias=True), encoding="utf-8")
+    ok_val = runner.invoke(cli_app, ["validate", str(good_file)])
+    assert ok_val.exit_code == 0
+    assert "Valid walkthrough:" in ok_val.stdout
+
+    bad_val = runner.invoke(cli_app, ["validate", str(bad_file)])
+    assert bad_val.exit_code == 2
+
+    missing_val = runner.invoke(cli_app, ["validate", str(tmp_path / "nope.json")])
+    assert missing_val.exit_code == 1
+
 
 def test_format_explanation_renders_optional_references() -> None:
     from wthdic.app import format_explanation
@@ -111,6 +124,7 @@ def test_format_explanation_renders_optional_references() -> None:
         file_path="src/api/middleware.py",
         diff_hunk="+limit = 100",
         explanation=["Raises default quota."],
+        example="Alice's first 2 calls pass; call 3 gets 429.",
         narration="We raised the default quota.",
         references=[
             StepReference(
@@ -122,6 +136,8 @@ def test_format_explanation_renders_optional_references() -> None:
         ],
     )
     rendered = format_explanation(step, "HTTP Middleware", "src/api/middleware.py")
+    assert "Example" in rendered.plain
+    assert "Alice's first 2 calls pass" in rendered.plain
     assert "Sources" in rendered.plain
     assert "[Google Docs] Rate Limit RFC" in rendered.plain
     assert "[Code RAG] checkout-service caller" in rendered.plain

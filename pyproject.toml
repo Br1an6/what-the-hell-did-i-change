@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wthdic"
-version = "0.1.0"
+version = "1.0.0"
 description = "What The Hell Did I Change? Animated, narrated terminal walkthroughs for git diffs."
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
@@ -14,7 +14,7 @@ authors = [
 ]
 keywords = ["cli", "tui", "git", "diff", "textual", "ai-agent", "walkthrough", "tts"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",

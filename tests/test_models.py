@@ -107,3 +107,15 @@ def test_optional_step_references_validation() -> None:
     assert wt_with_refs.steps[0].references[0].source == "Google Docs"
     assert wt_with_refs.steps[0].references[1].url is None
 
+
+def test_optional_step_example_normalization() -> None:
+    payload = _minimal_payload()
+    assert Walkthrough.model_validate(payload).steps[0].example is None
+
+    payload["steps"][0]["example"] = "   "
+    assert Walkthrough.model_validate(payload).steps[0].example is None
+
+    payload["steps"][0]["example"] = "  Sending a blank email now returns HTTP 422.  "
+    wt = Walkthrough.model_validate(payload)
+    assert wt.steps[0].example == "Sending a blank email now returns HTTP 422."
+
