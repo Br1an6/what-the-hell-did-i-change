@@ -1,0 +1,100 @@
+"""Async Textual TUI tests and CLI smoke tests."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from wthdic.app import StepJumpModal, WalkthroughApp
+from wthdic.cli import app as cli_app
+from wthdic.demo_data import get_demo_walkthrough
+from wthdic.tts import TTSController
+
+
+@pytest.mark.asyncio
+async def test_tui_navigation_jump_modal_and_responsive_layout() -> None:
+    demo = get_demo_walkthrough()
+    tts = TTSController(enabled=False, backends=[])
+    tui = WalkthroughApp(demo, no_voice=True, tts=tts, fallback_delay_seconds=0.15)
+
+    async with tui.run_test(size=(120, 36)) as pilot:
+        assert tui.step_index == 0
+
+        # Next step via 'n' and right arrow
+        await pilot.press("n")
+        assert tui.step_index == 1
+        await pilot.press("right")
+        assert tui.step_index == 2
+
+        # Previous step via 'p' and left arrow
+        await pilot.press("p")
+        assert tui.step_index == 1
+        await pilot.press("left")
+        assert tui.step_index == 0
+
+        # Open quick step-jump modal via 'g' and jump to step index 3
+        await pilot.press("g")
+        await pilot.pause()
+        assert isinstance(tui.screen, StepJumpModal)
+        await pilot.press("down", "down", "down", "enter")
+        await pilot.pause()
+        assert not isinstance(tui.screen, StepJumpModal)
+        assert tui.step_index == 3
+
+        # Toggle mute via 'm'
+        assert tui.tts.enabled is False
+        await pilot.press("m")
+        assert tui.tts.enabled is True
+        await pilot.press("m")
+        assert tui.tts.enabled is False
+
+        # Toggle auto-advance via Space (should advance from step 3 -> step 4 on fallback timer)
+        await pilot.press("space")
+        assert tui.auto_advance is True
+        await pilot.pause(0.35)
+        assert tui.step_index == 4
+
+        # Quit cleanly via 'q'
+        await pilot.press("q")
+
+
+@pytest.mark.asyncio
+async def test_tui_narrow_terminal_stacks_bottom_split() -> None:
+    demo = get_demo_walkthrough()
+    tts = TTSController(enabled=False, backends=[])
+    tui = WalkthroughApp(demo, no_voice=True, tts=tts)
+
+    async with tui.run_test(size=(70, 30)) as pilot:
+        await pilot.pause()
+        split = tui.query_one("#bottom-split")
+        assert split.has_class("stacked")
+        await pilot.press("q")
+
+
+def test_cli_schema_and_error_handling(tmp_path: Path) -> None:
+    runner = CliRunner()
+
+    # --version
+    ver = runner.invoke(cli_app, ["--version"])
+    assert ver.exit_code == 0
+    assert "wthdic" in ver.stdout
+
+    # schema prints valid JSON
+    schema_res = runner.invoke(cli_app, ["schema"])
+    assert schema_res.exit_code == 0
+    parsed = json.loads(schema_res.stdout)
+    assert "properties" in parsed
+    assert "steps" in parsed["properties"]
+
+    # missing file exits non-zero
+    missing_res = runner.invoke(cli_app, ["play", str(tmp_path / "does_not_exist.json")])
+    assert missing_res.exit_code == 1
+
+    # invalid JSON exits with validation code 2
+    bad_file = tmp_path / "bad.json"
+    bad_file.write_text('{"title": "Missing diagram and steps"}', encoding="utf-8")
+    bad_res = runner.invoke(cli_app, ["play", str(bad_file)])
+    assert bad_res.exit_code == 2
